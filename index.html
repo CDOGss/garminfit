@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SimuTrail - Générateur de Séances d'Entraînement AI</title>
+  
+  <!-- Polices Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CDN Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    /* VARIABLES DE DESIGN SYSTEM - STYLE TRAIL & MODE SOMBRE PREMIUM */
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: rgba(17, 24, 39, 0.7);
+      --bg-card-hover: rgba(31, 41, 55, 0.85);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-color-glow: rgba(34, 197, 94, 0.3);
+      
+      /* Couleurs thématiques */
+      --color-primary: #10b981; /* Vert Trail */
+      --color-primary-glow: rgba(16, 185, 129, 0.4);
+      --color-accent: #f97316;  /* Orange Effort */
+      --color-accent-glow: rgba(249, 115, 22, 0.4);
+      
+      /* Types de blocs d'entraînement */
+      --color-warmup: #0ea5e9;   /* Bleu ciel */
+      --color-cooldown: #06b6d4; /* Cyan */
+      --color-interval: #ef4444; /* Rouge/Orange vif */
+      --color-recovery: #a855f7; /* Violet */
+      --color-rest: #6b7280;     /* Gris */
+      
+      /* Textes */
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dark: #1f2937;
+      
+      --font-title: 'Outfit', 'Inter', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      
+      --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      --glass-blur: blur(12px);
+      --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-normal: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* RE-INITIALISATION & BASES */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(at 10% 20%, rgba(16, 185, 129, 0.05) 0px, transparent 50%),
+        radial-gradient(at 90% 80%, rgba(249, 115, 22, 0.04) 0px, transparent 50%),
+        radial-gradient(at 50% 50%, rgba(15, 23, 42, 0.8) 0px, transparent 100%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-title);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    a {
+      color: var(--color-primary);
+      text-decoration: none;
+      transition: var(--transition-fast);
+    }
+    a:hover {
+      text-shadow: 0 0 8px var(--color-primary-glow);
+    }
+
+    /* BARRE DE DÉFILEMENT PERSONNALISÉE */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-primary);
+    }
+
+    /* MISE EN PAGE DE L'APPLICATION */
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .app-container {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+      }
+    }
+
+    /* HEADER */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-logo {
+      background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px var(--color-primary-glow);
+    }
+
+    .brand-logo svg {
+      width: 26px;
+      height: 26px;
+      stroke: white;
+    }
+
+    .brand-text h1 {
+      font-size: 1.8rem;
+      background: linear-gradient(to right, #ffffff, #d1d5db);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .badge-premium {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid var(--color-primary);
+      color: var(--color-primary);
+      padding: 0.35rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+    }
+
+    /* COMPOSANTS DE CARTES GLASSMORPHIC */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: var(--glass-shadow);
+      transition: var(--transition-normal);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: transparent;
+      transition: var(--transition-fast);
+    }
+
+    .card-primary::before {
+      background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #fff;
+    }
+
+    .card-title svg {
+      color: var(--color-primary);
+      width: 20px;
+      height: 20px;
+    }
+
+    /* CONTROL PANEL (COLONNE GAUCHE) */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text-main);
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    .input-wrapper svg {
+      position: absolute;
+      left: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px;
+      pointer-events: none;
+    }
+
+    .input-control {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem 1rem 0.75rem 2.5rem;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      transition: var(--transition-fast);
+    }
+
+    .input-control-no-icon {
+      padding-left: 1rem;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 10px var(--color-primary-glow);
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    textarea.input-control {
+      min-height: 140px;
+      resize: vertical;
+    }
+
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--color-primary), #059669);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.85rem 1.25rem;
+      font-family: var(--font-title);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+      transition: var(--transition-fast);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+      background: linear-gradient(135deg, #10b981, var(--color-primary));
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      box-shadow: none;
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: none;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+    }
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #f87171, #ef4444);
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--color-accent), #c2410c);
+      box-shadow: 0 4px 15px rgba(249, 115, 22, 0.3);
+    }
+
+    .btn-accent:hover {
+      background: linear-gradient(135deg, #fb923c, var(--color-accent));
+      box-shadow: 0 6px 20px rgba(249, 115, 22, 0.5);
+    }
+
+    .examples-wrapper {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .example-btn {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: left;
+      transition: var(--transition-fast);
+    }
+
+    .example-btn:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--color-primary);
+      color: #fff;
+    }
+
+    /* MAIN CONTAINER (COLONNE DROITE) */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    /* INFOS SÉANCE GÉNÉRÉE */
+    .workout-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1.5rem;
+    }
+
+    .workout-meta-left {
+      flex: 1;
+    }
+
+    .workout-meta-left input.workout-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #fff;
+      font-family: var(--font-title);
+      font-size: 1.5rem;
+      font-weight: 700;
+      width: 100%;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      margin-left: -0.5rem;
+      transition: var(--transition-fast);
+    }
+
+    .workout-meta-left input.workout-name-input:hover {
+      border-color: var(--border-color);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .workout-meta-left input.workout-name-input:focus {
+      border-color: var(--color-primary);
+      background: rgba(0, 0, 0, 0.3);
+      outline: none;
+    }
+
+    .workout-meta-left input.workout-desc-input {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      width: 100%;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      margin-left: -0.5rem;
+      transition: var(--transition-fast);
+      margin-top: 0.25rem;
+    }
+
+    .workout-meta-left input.workout-desc-input:hover {
+      border-color: var(--border-color);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .workout-meta-left input.workout-desc-input:focus {
+      border-color: var(--color-primary);
+      background: rgba(0, 0, 0, 0.3);
+      outline: none;
+    }
+
+    .workout-meta-stats {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .stat-badge {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 0.5rem 1rem;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--color-primary);
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* TIMELINE DE SÉANCE D'ENTRAÎNEMENT VISUELLE */
+    .timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+    }
+
+    /* BLOCS CLASSIQUES SUR LA TIMELINE */
+    .step-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border-color);
+      border-left: 6px solid var(--step-color, var(--color-primary));
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      display: grid;
+      grid-template-columns: 40px 1fr auto auto;
+      align-items: center;
+      gap: 1.5rem;
+      cursor: pointer;
+      position: relative;
+      transition: var(--transition-fast);
+    }
+
+    .step-card:hover {
+      background: rgba(255, 255, 255, 0.05);
+      transform: translateX(4px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .step-icon-wrapper {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--step-color, var(--color-primary));
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .step-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .step-name {
+      font-weight: 600;
+      font-size: 1rem;
+      color: #fff;
+    }
+
+    .step-type-badge {
+      font-size: 0.75rem;
+      color: var(--step-color, var(--color-primary));
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .step-duration {
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      min-width: 100px;
+      text-align: center;
+    }
+
+    .step-target {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      padding: 0.35rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      min-width: 160px;
+    }
+
+    .step-target svg {
+      width: 16px;
+      height: 16px;
+      color: var(--step-color, var(--color-primary));
+    }
+
+    .step-edit-btn {
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0.5rem;
+      border-radius: 6px;
+      transition: var(--transition-fast);
+    }
+
+    .step-edit-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* CONTENANT DES RÉPÉTITIONS (BOUCLES) */
+    .repeat-group {
+      border: 2px dashed rgba(249, 115, 22, 0.25);
+      background: rgba(249, 115, 22, 0.02);
+      border-radius: 16px;
+      padding: 1.25rem 1.25rem 1.25rem 2rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: var(--transition-normal);
+    }
+
+    .repeat-group:hover {
+      border-color: var(--color-accent);
+      background: rgba(249, 115, 22, 0.04);
+    }
+
+    .repeat-badge {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%) rotate(-90deg) translateY(-28px);
+      background: var(--color-accent);
+      color: #fff;
+      font-family: var(--font-title);
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      box-shadow: 0 4px 10px var(--color-accent-glow);
+      white-space: nowrap;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .repeat-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.25rem;
+      padding-left: 0.5rem;
+    }
+
+    .repeat-info {
+      color: var(--color-accent);
+      font-family: var(--font-title);
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .repeat-step-btn {
+      background: transparent;
+      border: 1px dashed rgba(249, 115, 22, 0.3);
+      color: var(--color-accent);
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-weight: 600;
+      transition: var(--transition-fast);
+    }
+
+    .repeat-step-btn:hover {
+      background: rgba(249, 115, 22, 0.1);
+      border-color: var(--color-accent);
+    }
+
+    /* ACTION D'AJOUT GLOBAL SUR LA TIMELINE */
+    .timeline-actions {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1rem;
+      border: 1px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.01);
+    }
+
+    .timeline-actions button {
+      background: transparent;
+      border: 1px dashed rgba(255, 255, 255, 0.15);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 600;
+      transition: var(--transition-fast);
+    }
+
+    .timeline-actions button:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      background: rgba(16, 185, 129, 0.05);
+    }
+
+    /* COMPOSANT D'ONGLETS POUR LES EXPORTS */
+    .tabs-container {
+      margin-top: 1rem;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-title);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 0.75rem 1.25rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .tab svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .tab:hover {
+      color: #fff;
+    }
+
+    .tab.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* BLOC DE CODE FORMATTÉ */
+    .code-block-wrapper {
+      position: relative;
+      margin-top: 1rem;
+    }
+
+    .code-block {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.25rem;
+      color: #34d399;
+      font-family: 'Consolas', 'Courier New', Courier, monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      max-height: 280px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 0.35rem 0.75rem;
+      color: var(--text-main);
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      transition: var(--transition-fast);
+    }
+
+    .copy-btn:hover {
+      background: var(--color-primary);
+      color: #fff;
+      border-color: var(--color-primary);
+    }
+
+    .instructions-list {
+      margin-top: 1rem;
+      padding-left: 1.25rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .instructions-list li strong {
+      color: #fff;
+    }
+
+    .instructions-list li code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
+      font-family: monospace;
+      color: #e5e7eb;
+    }
+
+    /* MODAL DE MODIFICATION D'ÉTAPE (SLIDE-OVER / OVERLAY) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition-normal);
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+      transform: scale(0.9);
+      transition: var(--transition-normal);
+      overflow: hidden;
+    }
+
+    .modal-overlay.active .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255,255,255,0.01);
+    }
+
+    .modal-header h3 {
+      font-size: 1.2rem;
+      color: #fff;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.25rem;
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 1.25rem 1.5rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      background: rgba(255,255,255,0.01);
+    }
+
+    .modal-footer button {
+      flex: 1;
+    }
+
+    /* PANNEAU MULTI-INPUTS POUR DURÉES ET CIBLES */
+    .multi-input {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    /* CHARGEMENT / LOADER */
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(9, 13, 22, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition-normal);
+    }
+
+    .loading-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(16, 185, 129, 0.1);
+      border-left-color: var(--color-primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    /* ANIMATIONS */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ANIMATION PULSE POUR EFFET DE CHARGEMENT IA */
+    .pulse-glow {
+      animation: pulse 2s infinite alternate;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+      100% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.6); }
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- HEADER (TOUTE LA LARGEUR) -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-logo">
+          <!-- Icône de montagne / trail -->
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m8 3 4 8 5-5 5 15H2L8 3z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>SimuTrail Workout Builder</h1>
+          <p>Générateur et Éditeur de Séances d'Entraînement AI</p>
+        </div>
+      </div>
+      <div class="badge-premium">
+        <i data-lucide="zap" style="width: 14px; height: 14px;"></i>
+        Mode AI Activé
+      </div>
+    </header>
+
+    <!-- SIDEBAR (COLONNE GAUCHE) -->
+    <aside class="sidebar">
+      
+      <!-- CARTE PARAMÈTRES ET CLÉ API -->
+      <div class="card card-primary">
+        <h2 class="card-title">
+          <i data-lucide="settings"></i>Configuration
+        </h2>
+        
+        <!-- La clé API est maintenant gérée de manière sécurisée côté serveur -->
+
+        <!-- Le modèle est fixé par défaut à Gemini 3.1 Flash-Lite pour économiser les requêtes -->
+        
+        <div class="form-group">
+          <label for="sport-type">Sport par Défaut</label>
+          <div class="input-wrapper">
+            <i data-lucide="activity"></i>
+            <select id="sport-type" class="input-control">
+              <option value="running" selected>Course à pied (Running)</option>
+              <option value="cycling">Cyclisme (Cycling)</option>
+              <option value="swimming">Natation (Swimming)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTE SAISIE TEXTE POUR SÉANCE -->
+      <div class="card">
+        <h2 class="card-title">
+          <i data-lucide="sparkles"></i>Saisir la Séance
+        </h2>
+        
+        <div class="form-group">
+          <label for="workout-text">Description de la séance en langage naturel</label>
+          <textarea id="workout-text" class="input-control input-control-no-icon" placeholder="Décrivez votre séance ici..."></textarea>
+        </div>
+        
+        <button id="btn-generate" class="btn">
+          <i data-lucide="sparkles"></i>Générer par l'IA
+        </button>
+
+        <div style="margin-top: 1rem;">
+          <label style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Exemples rapides :</label>
+          <div class="examples-wrapper">
+            <button class="example-btn" data-text="20' échauffement, puis 3x(8'repos1') puis 10x (30&quot;repos 30&quot;) suivi de retour au calme 10 min.">
+              🏃‍♂️ Exemple standard (3x8 min + 10x 30/30)
+            </button>
+            <button class="example-btn" data-text="Échauffement 15 min tranquille. Puis 4x (1000m à allure course 4:15/km, récupération 2 min trottée). Retour au calme 10 min.">
+              ⚡ Intervalles de 1000m avec Allure cible
+            </button>
+            <button class="example-btn" data-text="Échauffement 20 min en Zone 2. 5x (3 min en côte forte en Zone 4, récupération descente touche lap). Cooldown 15 min.">
+              ⛰️ Séance en côte (touche Lap & FC)
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- SECTION SÉANCE ET EXPORT (COLONNE DROITE) -->
+    <main class="main-content">
+      
+      <!-- CARTE TIMELINE INTERACTIVE -->
+      <div class="card" style="min-height: 400px; position: relative;">
+        <!-- Loader d'IA -->
+        <div id="timeline-loader" class="loading-overlay">
+          <div class="spinner"></div>
+          <p id="loader-message" style="font-weight: 600; font-family: var(--font-title);">Analyse de la séance par l'IA en cours...</p>
+        </div>
+
+        <div class="workout-meta">
+          <div class="workout-meta-left">
+            <input type="text" id="workout-name-input" class="workout-name-input" value="Ma Séance d'Entraînement AI">
+            <input type="text" id="workout-desc-input" class="workout-desc-input" value="Générée à l'aide de l'IA SimuTrail">
+          </div>
+          
+          <div class="workout-meta-stats">
+            <div class="stat-badge">
+              <div id="stat-duration" class="stat-val">0 min</div>
+              <div class="stat-label">Temps Total Est.</div>
+            </div>
+            <div class="stat-badge">
+              <div id="stat-steps" class="stat-val">0</div>
+              <div class="stat-label">Étapes</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LISTE DE LA TIMELINE VISUELLE -->
+        <div id="workout-timeline" class="timeline-container">
+          <!-- Injecté dynamiquement par JS -->
+        </div>
+
+        <!-- ACTIONS GLOBALES SUR LA TIMELINE -->
+        <div class="timeline-actions">
+          <button id="btn-add-step">
+            <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i>Ajouter une étape
+          </button>
+          <button id="btn-add-repeat">
+            <i data-lucide="repeat" style="width: 16px; height: 16px;"></i>Ajouter une répétition (3x...)
+          </button>
+        </div>
+      </div>
+
+      <!-- CARTE DE CONVERSION ET EXPORTS -->
+      <div class="card">
+        <h2 class="card-title">
+          <i data-lucide="share-2"></i>Exporter la Séance
+        </h2>
+
+        <div class="tabs-container">
+          <div class="tabs">
+            <button class="tab active" data-target="panel-garmin">
+              <i data-lucide="send"></i>Garmin Connect (Console)
+            </button>
+            <button class="tab" data-target="panel-intervals">
+              <i data-lucide="clipboard"></i>Intervals.icu (Coros/Suunto)
+            </button>
+            <button class="tab" data-target="panel-files">
+              <i data-lucide="download"></i>Fichiers XML (TCX / ZWO)
+            </button>
+          </div>
+
+          <!-- PANNEAU GARMIN CONNECT CONSOLE -->
+          <div id="panel-garmin" class="tab-panel active">
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">
+              En raison des sécurités renforcées de Garmin, l'envoi direct nécessite normalement des applications payantes ou des branchements filaires. Voici la méthode **100% gratuite, ultra-rapide et ultra-sécurisée** à l'aide d'un script de console de navigateur :
+            </p>
+            
+            <ol class="instructions-list">
+              <li>1. Ouvrez la page officielle des entraînements dans votre navigateur : **<a href="https://connect.garmin.com/modern/workouts" target="_blank">connect.garmin.com/modern/workouts</a>** (connectez-vous si nécessaire).</li>
+              <li>2. Sur la page Garmin Connect, ouvrez la console développeur en appuyant sur **F12** (ou *Clic droit > Inspecter > onglet Console*).</li>
+              <li>3. Cliquez sur le bouton ci-dessous pour copier le script généré spécialement pour votre séance.</li>
+              <li>4. **Collez le script (Ctrl+V ou Cmd+V) dans la console Garmin** et appuyez sur **Entrée**.</li>
+              <li>5. **Fini !** Votre séance est créée instantanément dans votre bibliothèque Garmin Connect, prête à être envoyée sur votre montre par Bluetooth/Wi-Fi en 1 clic !</li>
+            </ol>
+
+            <div class="code-block-wrapper">
+              <button id="btn-copy-garmin" class="copy-btn">
+                <i data-lucide="copy" style="width: 14px; height: 14px;"></i>Copier le Script
+              </button>
+              <pre id="code-garmin-script" class="code-block">Loading script...</pre>
+            </div>
+          </div>
+
+          <!-- PANNEAU INTERVALS.ICU -->
+          <div id="panel-intervals" class="tab-panel">
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">
+              <strong>Intervals.icu</strong> est un hub sportif fantastique qui permet de synchroniser automatiquement votre calendrier d'entraînement vers vos montres **Garmin**, **Coros** et **Suunto**. 
+              Copiez le code standardisé ci-dessous et collez-le directement dans votre planificateur d'entraînement Intervals.icu :
+            </p>
+
+            <div class="code-block-wrapper">
+              <button id="btn-copy-intervals" class="copy-btn">
+                <i data-lucide="copy" style="width: 14px; height: 14px;"></i>Copier le Texte
+              </button>
+              <pre id="code-intervals-text" class="code-block" style="color: #60a5fa;">Loading text...</pre>
+            </div>
+          </div>
+
+          <!-- PANNEAU FICHIERS XML (TCX / ZWO) -->
+          <div id="panel-files" class="tab-panel">
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+              Téléchargez votre séance sous forme de fichiers de données standard pour les importer manuellement sur vos applications compatibles ou les copier directement dans les dossiers de vos montres par USB (ex: dossier <code>/GARMIN/Workouts</code> ou <code>/GARMIN/NewFiles</code>).
+            </p>
+
+            <div style="display: flex; gap: 1rem;">
+              <button id="btn-download-tcx" class="btn btn-accent" style="flex: 1;">
+                <i data-lucide="download"></i>Télécharger en format TCX
+              </button>
+              <button id="btn-download-zwo" class="btn btn-secondary" style="flex: 1; border-color: var(--color-accent); color: var(--color-accent);">
+                <i data-lucide="download"></i>Télécharger en format ZWO (Zwift)
+              </button>
+            </div>
+            
+            <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.85rem; color: var(--text-muted);">
+              <strong>💡 Note pour Coros & Suunto :</strong> Le chargement de fichiers structurés (.FIT / .TCX) se fait via leur Training Hub en ligne sur ordinateur. L'utilisation de l'intégration gratuite Intervals.icu (onglet précédent) reste le moyen le plus simple d'envoyer la séance sans brancher de câble.
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- MODAL ÉDITEUR D'ÉTAPE (STEP EDITOR) -->
+  <div id="modal-step-editor" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Modifier l'étape</h3>
+        <button id="modal-close-btn" class="modal-close">
+          <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        
+        <input type="hidden" id="edit-step-id">
+        <input type="hidden" id="edit-parent-id"> <!-- S'il s'agit d'une étape dans une répétition -->
+        
+        <div class="form-group">
+          <label for="edit-step-type">Type d'étape</label>
+          <div class="input-wrapper">
+            <i data-lucide="activity"></i>
+            <select id="edit-step-type" class="input-control">
+              <option value="warmup">Échauffement (Warm Up)</option>
+              <option value="interval">Actif / Intervalle (Active)</option>
+              <option value="recovery">Récupération active (Recovery)</option>
+              <option value="rest">Repos complet (Rest)</option>
+              <option value="cooldown">Retour au calme (Cooldown)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-step-desc">Description / Nom court</label>
+          <div class="input-wrapper">
+            <i data-lucide="edit-3"></i>
+            <input type="text" id="edit-step-desc" class="input-control" placeholder="ex: Courir, Récup...">
+          </div>
+        </div>
+
+        <div class="multi-input">
+          <div class="form-group">
+            <label for="edit-duration-type">Condition de fin</label>
+            <div class="input-wrapper">
+              <i data-lucide="help-circle"></i>
+              <select id="edit-duration-type" class="input-control">
+                <option value="time">Temps (Durée)</option>
+                <option value="distance">Distance</option>
+                <option value="lap.button">Bouton Lap (Touche Tour)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- VALEUR DURÉE (DYNAMIQUE SELON CHOIX) -->
+          <div class="form-group" id="group-duration-val">
+            <label id="label-duration-val" for="edit-duration-val">Durée</label>
+            <div class="input-wrapper" id="duration-time-wrapper">
+              <i data-lucide="clock"></i>
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="number" id="edit-duration-min" class="input-control" style="padding-left: 2.5rem;" min="0" placeholder="Min">
+                <span style="color: var(--text-muted)">:</span>
+                <input type="number" id="edit-duration-sec" class="input-control" style="padding-left: 1rem;" min="0" max="59" placeholder="Sec">
+              </div>
+            </div>
+            
+            <div class="input-wrapper hidden" id="duration-distance-wrapper">
+              <i data-lucide="navigation"></i>
+              <input type="number" id="edit-duration-distance" class="input-control" placeholder="Mètres (ex: 1000)">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-target-type">Cible d'Intensité</label>
+          <div class="input-wrapper">
+            <i data-lucide="target"></i>
+            <select id="edit-target-type" class="input-control">
+              <option value="no.target">Sans cible d'intensité</option>
+              <option value="pace.zone">Allure spécifique (Pace)</option>
+              <option value="heart.rate.zone">Zone ou plage de FC (Cardio)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- VALEURS CIBLES D'INTENSITÉ DYNAMIQUES -->
+        <div id="target-pace-inputs" class="form-group hidden">
+          <label>Allure Cible (min/km)</label>
+          <div class="multi-input">
+            <div class="input-wrapper">
+              <i data-lucide="trending-down"></i>
+              <input type="text" id="edit-pace-min" class="input-control" placeholder="Allure Lente (ex: 4:40)">
+            </div>
+            <div class="input-wrapper">
+              <i data-lucide="trending-up"></i>
+              <input type="text" id="edit-pace-max" class="input-control" placeholder="Allure Rapide (ex: 4:30)">
+            </div>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">
+            Saisissez le format mm:ss (ex: 4:30). L'allure la plus rapide doit être à droite.
+          </span>
+        </div>
+
+        <div id="target-hr-inputs" class="form-group hidden">
+          <label for="edit-hr-choice">Type de cible Cardio</label>
+          <div class="input-wrapper" style="margin-bottom: 0.75rem;">
+            <i data-lucide="heart"></i>
+            <select id="edit-hr-choice" class="input-control">
+              <option value="zone" selected>Zone de FC Garmin (1 à 5)</option>
+              <option value="custom">Plage de FC personnalisée (bpm)</option>
+            </select>
+          </div>
+
+          <div id="hr-zone-wrapper" class="input-wrapper">
+            <i data-lucide="shield"></i>
+            <select id="edit-hr-zone" class="input-control">
+              <option value="1">Zone 1 (Récupération active)</option>
+              <option value="2">Zone 2 (Endurance fondamentale)</option>
+              <option value="3">Zone 3 (Endurance active / Tempo)</option>
+              <option value="4">Zone 4 (Seuil lactique)</option>
+              <option value="5">Zone 5 (VMA / Effort maximal)</option>
+            </select>
+          </div>
+
+          <div id="hr-custom-wrapper" class="multi-input hidden">
+            <div class="input-wrapper">
+              <i data-lucide="heart-off"></i>
+              <input type="number" id="edit-hr-min" class="input-control" placeholder="Min BPM">
+            </div>
+            <div class="input-wrapper">
+              <i data-lucide="heart"></i>
+              <input type="number" id="edit-hr-max" class="input-control" placeholder="Max BPM">
+            </div>
+          </div>
+        </div>
+
+      </div>
+      
+      <div class="modal-footer">
+        <button id="btn-save-step" class="btn">Enregistrer</button>
+        <button id="btn-delete-step" class="btn btn-danger">Supprimer</button>
+        <button id="btn-cancel-step" class="btn btn-secondary">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIQUE DE L'APPLICATION -->
+  <script type="module">
+    
+    // ÉTAT GLOBAL DE L'APPLICATION (INITIALISÉ AVEC L'EXEMPLE DEMANDÉ PAR L'UTILISATEUR)
+    let workoutState = {
+      workoutName: "Ma Séance d'Entraînement AI",
+      description: "Générée à l'aide de l'IA SimuTrail",
+      sportType: "running",
+      steps: [
+        {
+          id: "step_1",
+          type: "step",
+          stepType: "warmup",
+          description: "Échauffement",
+          endCondition: "time",
+          endConditionValue: 1200, // 20'
+          targetType: "no.target",
+          targetValueOne: null,
+          targetValueTwo: null,
+          zoneNumber: null
+        },
+        {
+          id: "repeat_2",
+          type: "repeat",
+          numberOfIterations: 3,
+          steps: [
+            {
+              id: "step_2_1",
+              type: "step",
+              stepType: "interval",
+              description: "Intervalle actif",
+              endCondition: "time",
+              endConditionValue: 480, // 8'
+              targetType: "no.target",
+              targetValueOne: null,
+              targetValueTwo: null,
+              zoneNumber: null
+            },
+            {
+              id: "step_2_2",
+              type: "step",
+              stepType: "recovery",
+              description: "Récupération",
+              endCondition: "time",
+              endConditionValue: 60, // 1'
+              targetType: "no.target",
+              targetValueOne: null,
+              targetValueTwo: null,
+              zoneNumber: null
+            }
+          ]
+        },
+        {
+          id: "repeat_3",
+          type: "repeat",
+          numberOfIterations: 10,
+          steps: [
+            {
+              id: "step_3_1",
+              type: "step",
+              stepType: "interval",
+              description: "Fractionné court",
+              endCondition: "time",
+              endConditionValue: 30, // 30"
+              targetType: "no.target",
+              targetValueOne: null,
+              targetValueTwo: null,
+              zoneNumber: null
+            },
+            {
+              id: "step_3_2",
+              type: "step",
+              stepType: "recovery",
+              description: "Repos",
+              endCondition: "time",
+              endConditionValue: 30, // 30"
+              targetType: "no.target",
+              targetValueOne: null,
+              targetValueTwo: null,
+              zoneNumber: null
+            }
+          ]
+        },
+        {
+          id: "step_4",
+          type: "step",
+          stepType: "cooldown",
+          description: "Retour au calme",
+          endCondition: "time",
+          endConditionValue: 600, // 10 min
+          targetType: "no.target",
+          targetValueOne: null,
+          targetValueTwo: null,
+          zoneNumber: null
+        }
+      ]
+    };
+
+    // --- SECONDES VERS CHAINE FORMATTÉE ET VICE-VERSA ---
+    function formatTime(seconds) {
+      if (seconds === null || seconds === undefined) return "Lap";
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return s === 0 ? `${m} min` : `${m}'${s.toString().padStart(2, '0')}"`;
+    }
+
+    function speedToPace(mps) {
+      if (!mps) return "0:00";
+      const secondsPerKm = 1000 / mps;
+      const min = Math.floor(secondsPerKm / 60);
+      const sec = Math.round(secondsPerKm % 60);
+      return `${min}:${sec.toString().padStart(2, '0')}`;
+    }
+
+    function paceToSpeed(paceStr) {
+      if (!paceStr) return null;
+      const parts = paceStr.split(":");
+      if (parts.length !== 2) return null;
+      const min = parseInt(parts[0], 10);
+      const sec = parseInt(parts[1], 10);
+      if (isNaN(min) || isNaN(sec)) return null;
+      const totalSeconds = min * 60 + sec;
+      if (totalSeconds === 0) return null;
+      return +(1000 / totalSeconds).toFixed(2);
+    }
+
+    // --- DICTIONNAIRES POUR COULEURS ET LABELS ---
+    const stepColorMap = {
+      warmup: "var(--color-warmup)",
+      cooldown: "var(--color-cooldown)",
+      interval: "var(--color-interval)",
+      recovery: "var(--color-recovery)",
+      rest: "var(--color-rest)"
+    };
+
+    const stepLabelMap = {
+      warmup: "Échauffement",
+      cooldown: "Retour au calme",
+      interval: "Intervalle Actif",
+      recovery: "Récupération",
+      rest: "Repos complet"
+    };
+
+    // --- RENDU DE LA TIMELINE INTERACTIVE ---
+    function renderTimeline() {
+      const container = document.getElementById("workout-timeline");
+      container.innerHTML = "";
+      
+      let stepCount = 0;
+      let totalSeconds = 0;
+
+      function renderStep(step, parentElement, isNested = false, parentId = null) {
+        stepCount++;
+        if (step.endCondition === "time" && step.endConditionValue) {
+          totalSeconds += step.endConditionValue;
+        }
+
+        const card = document.createElement("div");
+        card.className = "step-card";
+        card.style.setProperty("--step-color", stepColorMap[step.stepType]);
+        card.dataset.id = step.id;
+        if (parentId) card.dataset.parentId = parentId;
+
+        // Icône dynamique
+        let iconName = "play";
+        if (step.stepType === "warmup") iconName = "chevrons-up";
+        else if (step.stepType === "cooldown") iconName = "chevrons-down";
+        else if (step.stepType === "interval") iconName = "zap";
+        else if (step.stepType === "recovery") iconName = "refresh-cw";
+        else if (step.stepType === "rest") iconName = "moon";
+
+        // Condition de fin
+        let durationText = "";
+        if (step.endCondition === "time") {
+          durationText = formatTime(step.endConditionValue);
+        } else if (step.endCondition === "distance") {
+          durationText = `${step.endConditionValue} m`;
+        } else {
+          durationText = "Bouton Lap";
+        }
+
+        // Cible
+        let targetText = "Libre";
+        if (step.targetType === "heart.rate.zone") {
+          targetText = step.zoneNumber ? `FC Zone ${step.zoneNumber}` : `FC ${step.targetValueOne}-${step.targetValueTwo} bpm`;
+        } else if (step.targetType === "pace.zone") {
+          if (step.targetValueOne && step.targetValueTwo) {
+            targetText = `Allure ${speedToPace(step.targetValueTwo)}-${speedToPace(step.targetValueOne)}`;
+          } else {
+            targetText = "Allure spécifique";
+          }
+        }
+
+        card.innerHTML = `
+          <div class="step-icon-wrapper">
+            <i data-lucide="${iconName}" style="width: 20px; height: 20px;"></i>
+          </div>
+          <div class="step-info">
+            <span class="step-name">${step.description || stepLabelMap[step.stepType]}</span>
+            <span class="step-type-badge">${stepLabelMap[step.stepType]}</span>
+          </div>
+          <div class="step-duration">${durationText}</div>
+          <div class="step-target">
+            <i data-lucide="target"></i>
+            <span>${targetText}</span>
+          </div>
+          <button class="step-edit-btn">
+            <i data-lucide="edit-2" style="width: 16px; height: 16px;"></i>
+          </button>
+        `;
+
+        card.addEventListener("click", () => openStepEditor(step, parentId));
+        parentElement.appendChild(card);
+      }
+
+      function renderRepeat(repeatGroup, parentElement = container) {
+        const groupDiv = document.createElement("div");
+        groupDiv.className = "repeat-group";
+        groupDiv.dataset.id = repeatGroup.id;
+        
+        const badge = document.createElement("div");
+        badge.className = "repeat-badge";
+        badge.innerText = `Répéter ${repeatGroup.numberOfIterations}x`;
+        groupDiv.appendChild(badge);
+
+        // Actions du groupe de répétition
+        const actions = document.createElement("div");
+        actions.className = "repeat-actions";
+        actions.innerHTML = `
+          <span class="repeat-info">
+            <i data-lucide="repeat" style="width: 16px; height: 16px;"></i>
+            Boucle d'intervalles x${repeatGroup.numberOfIterations}
+          </span>
+          <button class="repeat-step-btn" data-id="${repeatGroup.id}">
+            <i data-lucide="plus" style="width: 12px; height: 12px;"></i>Ajouter étape interne
+          </button>
+        `;
+        
+        actions.querySelector(".repeat-step-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          addInternalStep(repeatGroup.id);
+        });
+
+        // Clic sur le groupe pour changer le nombre d'itérations
+        groupDiv.addEventListener("click", (e) => {
+          if (e.target.closest(".step-card") || e.target.closest(".repeat-step-btn")) return;
+          editRepeatIterations(repeatGroup);
+        });
+
+        // Conteneur interne pour les étapes imbriquées
+        const stepsContainer = document.createElement("div");
+        stepsContainer.style.display = "flex";
+        stepsContainer.style.flexDirection = "column";
+        stepsContainer.style.gap = "0.5rem";
+        stepsContainer.style.width = "100%";
+
+        let repeatDuration = 0;
+        repeatGroup.steps.forEach(subStep => {
+          if (subStep.type === "step") {
+            renderStep(subStep, stepsContainer, true, repeatGroup.id);
+            if (subStep.endCondition === "time" && subStep.endConditionValue) {
+              repeatDuration += subStep.endConditionValue;
+            }
+          } else if (subStep.type === "repeat") {
+            const nestedDuration = renderRepeat(subStep, stepsContainer);
+            repeatDuration += nestedDuration;
+          }
+        });
+        
+        const extraTime = repeatDuration * (repeatGroup.numberOfIterations - 1);
+        totalSeconds += extraTime;
+        
+        groupDiv.appendChild(stepsContainer);
+        groupDiv.appendChild(actions);
+        parentElement.appendChild(groupDiv);
+
+        return repeatDuration * repeatGroup.numberOfIterations;
+      }
+
+      workoutState.steps.forEach(step => {
+        if (step.type === "step") {
+          renderStep(step, container);
+        } else if (step.type === "repeat") {
+          renderRepeat(step);
+        }
+      });
+
+      // Mettre à jour les stats globales de la séance
+      document.getElementById("stat-duration").innerText = `${Math.round(totalSeconds / 60)} min`;
+      document.getElementById("stat-steps").innerText = stepCount;
+
+      // Actualiser les icônes Lucide
+      lucide.createIcons();
+
+      // Regénérer les exports
+      generateExports();
+    }
+
+    // --- RECHERCHER UNE ÉTAPE OU UN PARENT PAR ID ---
+    function findStepById(id, currentArray = workoutState.steps, parentGroup = null) {
+      for (let i = 0; i < currentArray.length; i++) {
+        const item = currentArray[i];
+        if (item.id === id) return { step: item, parentArray: currentArray, index: i, parentGroup: parentGroup };
+        if (item.type === "repeat") {
+          const found = findStepById(id, item.steps, item);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+
+    // --- AJOUTER DES BLOCS MANUELLEMENT ---
+    document.getElementById("btn-add-step").addEventListener("click", () => {
+      const newStep = {
+        id: "step_" + Date.now(),
+        type: "step",
+        stepType: "interval",
+        description: "Intervalle",
+        endCondition: "time",
+        endConditionValue: 300,
+        targetType: "no.target",
+        targetValueOne: null,
+        targetValueTwo: null,
+        zoneNumber: null
+      };
+      workoutState.steps.push(newStep);
+      renderTimeline();
+    });
+
+    document.getElementById("btn-add-repeat").addEventListener("click", () => {
+      const newRepeat = {
+        id: "repeat_" + Date.now(),
+        type: "repeat",
+        numberOfIterations: 3,
+        steps: [
+          {
+            id: "step_" + Date.now() + "_1",
+            type: "step",
+            stepType: "interval",
+            description: "Effort",
+            endCondition: "time",
+            endConditionValue: 60,
+            targetType: "no.target",
+            targetValueOne: null,
+            targetValueTwo: null,
+            zoneNumber: null
+          },
+          {
+            id: "step_" + Date.now() + "_2",
+            type: "step",
+            stepType: "recovery",
+            description: "Repos",
+            endCondition: "time",
+            endConditionValue: 60,
+            targetType: "no.target",
+            targetValueOne: null,
+            targetValueTwo: null,
+            zoneNumber: null
+          }
+        ]
+      };
+      workoutState.steps.push(newRepeat);
+      renderTimeline();
+    });
+
+    function addInternalStep(repeatId) {
+      const match = findStepById(repeatId);
+      if (match && match.step.type === "repeat") {
+        const newSubStep = {
+          id: "step_" + Date.now(),
+          type: "step",
+          stepType: "interval",
+          description: "Intervalle interne",
+          endCondition: "time",
+          endConditionValue: 60,
+          targetType: "no.target",
+          targetValueOne: null,
+          targetValueTwo: null,
+          zoneNumber: null
+        };
+        match.step.steps.push(newSubStep);
+        renderTimeline();
+      }
+    }
+
+    function editRepeatIterations(repeatGroup) {
+      const current = repeatGroup.numberOfIterations;
+      const countStr = prompt("Nombre de répétitions pour cette boucle :", current);
+      if (countStr === null) return;
+      const count = parseInt(countStr, 10);
+      if (!isNaN(count) && count > 0) {
+        repeatGroup.numberOfIterations = count;
+        renderTimeline();
+      }
+    }
+
+    // --- MODAL D'ÉDITION D'ÉTAPE (LOGIQUE ET INTERACTION) ---
+    const modal = document.getElementById("modal-step-editor");
+    
+    // Éléments du formulaire d'édition
+    const editStepId = document.getElementById("edit-step-id");
+    const editParentId = document.getElementById("edit-parent-id");
+    const editStepType = document.getElementById("edit-step-type");
+    const editStepDesc = document.getElementById("edit-step-desc");
+    const editDurationType = document.getElementById("edit-duration-type");
+    
+    const durationTimeWrapper = document.getElementById("duration-time-wrapper");
+    const durationDistanceWrapper = document.getElementById("duration-distance-wrapper");
+    const editDurationMin = document.getElementById("edit-duration-min");
+    const editDurationSec = document.getElementById("edit-duration-sec");
+    const editDurationDistance = document.getElementById("edit-duration-distance");
+    
+    const editTargetType = document.getElementById("edit-target-type");
+    const targetPaceInputs = document.getElementById("target-pace-inputs");
+    const targetHrInputs = document.getElementById("target-hr-inputs");
+    
+    const editHrChoice = document.getElementById("edit-hr-choice");
+    const hrZoneWrapper = document.getElementById("hr-zone-wrapper");
+    const hrCustomWrapper = document.getElementById("hr-custom-wrapper");
+    
+    const editHrZone = document.getElementById("edit-hr-zone");
+    const editHrMin = document.getElementById("edit-hr-min");
+    const editHrMax = document.getElementById("edit-hr-max");
+    const editPaceMin = document.getElementById("edit-pace-min");
+    const editPaceMax = document.getElementById("edit-pace-max");
+
+    // Changement de condition de fin
+    editDurationType.addEventListener("change", () => {
+      const type = editDurationType.value;
+      if (type === "time") {
+        durationTimeWrapper.classList.remove("hidden");
+        durationDistanceWrapper.classList.add("hidden");
+        document.getElementById("group-duration-val").classList.remove("hidden");
+      } else if (type === "distance") {
+        durationTimeWrapper.classList.add("hidden");
+        durationDistanceWrapper.classList.remove("hidden");
+        document.getElementById("group-duration-val").classList.remove("hidden");
+      } else {
+        document.getElementById("group-duration-val").classList.add("hidden");
+      }
+    });
+
+    // Changement de cible d'intensité
+    editTargetType.addEventListener("change", () => {
+      const type = editTargetType.value;
+      if (type === "no.target") {
+        targetPaceInputs.classList.add("hidden");
+        targetHrInputs.classList.add("hidden");
+      } else if (type === "pace.zone") {
+        targetPaceInputs.classList.remove("hidden");
+        targetHrInputs.classList.add("hidden");
+      } else if (type === "heart.rate.zone") {
+        targetPaceInputs.classList.add("hidden");
+        targetHrInputs.classList.remove("hidden");
+      }
+    });
+
+    // Changement de cible cardio (Zone vs Custom)
+    editHrChoice.addEventListener("change", () => {
+      const choice = editHrChoice.value;
+      if (choice === "zone") {
+        hrZoneWrapper.classList.remove("hidden");
+        hrCustomWrapper.classList.add("hidden");
+      } else {
+        hrZoneWrapper.classList.add("hidden");
+        hrCustomWrapper.classList.remove("hidden");
+      }
+    });
+
+    function openStepEditor(step, parentId) {
+      editStepId.value = step.id;
+      editParentId.value = parentId || "";
+      editStepType.value = step.stepType;
+      editStepDesc.value = step.description || "";
+      editDurationType.value = step.endCondition;
+      
+      // Initialisation durée
+      if (step.endCondition === "time") {
+        const val = step.endConditionValue || 0;
+        editDurationMin.value = Math.floor(val / 60);
+        editDurationSec.value = val % 60;
+        durationTimeWrapper.classList.remove("hidden");
+        durationDistanceWrapper.classList.add("hidden");
+        document.getElementById("group-duration-val").classList.remove("hidden");
+      } else if (step.endCondition === "distance") {
+        editDurationDistance.value = step.endConditionValue || 1000;
+        durationTimeWrapper.classList.add("hidden");
+        durationDistanceWrapper.classList.remove("hidden");
+        document.getElementById("group-duration-val").classList.remove("hidden");
+      } else {
+        document.getElementById("group-duration-val").classList.add("hidden");
+      }
+
+      // Initialisation Cibles d'intensité
+      editTargetType.value = step.targetType;
+      targetPaceInputs.classList.add("hidden");
+      targetHrInputs.classList.add("hidden");
+      
+      if (step.targetType === "pace.zone") {
+        targetPaceInputs.classList.remove("hidden");
+        editPaceMin.value = step.targetValueOne ? speedToPace(step.targetValueOne) : "";
+        editPaceMax.value = step.targetValueTwo ? speedToPace(step.targetValueTwo) : "";
+      } else if (step.targetType === "heart.rate.zone") {
+        targetHrInputs.classList.remove("hidden");
+        if (step.zoneNumber) {
+          editHrChoice.value = "zone";
+          editHrZone.value = step.zoneNumber;
+          hrZoneWrapper.classList.remove("hidden");
+          hrCustomWrapper.classList.add("hidden");
+        } else {
+          editHrChoice.value = "custom";
+          editHrMin.value = step.targetValueOne || "";
+          editHrMax.value = step.targetValueTwo || "";
+          hrZoneWrapper.classList.add("hidden");
+          hrCustomWrapper.classList.remove("hidden");
+        }
+      }
+
+      // Ouvrir le modal
+      modal.classList.add("active");
+    }
+
+    // Boutons de contrôle du modal
+    document.getElementById("modal-close-btn").addEventListener("click", closeModal);
+    document.getElementById("btn-cancel-step").addEventListener("click", closeModal);
+    
+    function closeModal() {
+      modal.classList.remove("active");
+    }
+
+    // Enregistrer les modifications de l'étape
+    document.getElementById("btn-save-step").addEventListener("click", () => {
+      const id = editStepId.value;
+      const match = findStepById(id);
+      
+      if (match) {
+        const step = match.step;
+        step.stepType = editStepType.value;
+        step.description = editStepDesc.value;
+        step.endCondition = editDurationType.value;
+        
+        // Sauvegarde de la durée
+        if (step.endCondition === "time") {
+          const m = parseInt(editDurationMin.value, 10) || 0;
+          const s = parseInt(editDurationSec.value, 10) || 0;
+          step.endConditionValue = m * 60 + s;
+        } else if (step.endCondition === "distance") {
+          step.endConditionValue = parseInt(editDurationDistance.value, 10) || 1000;
+        } else {
+          step.endConditionValue = null;
+        }
+
+        // Sauvegarde des cibles d'intensité
+        step.targetType = editTargetType.value;
+        step.targetValueOne = null;
+        step.targetValueTwo = null;
+        step.zoneNumber = null;
+
+        if (step.targetType === "pace.zone") {
+          step.targetValueOne = paceToSpeed(editPaceMin.value); // Min speed (allure la plus lente)
+          step.targetValueTwo = paceToSpeed(editPaceMax.value); // Max speed (allure la plus rapide)
+        } else if (step.targetType === "heart.rate.zone") {
+          if (editHrChoice.value === "zone") {
+            step.zoneNumber = parseInt(editHrZone.value, 10);
+          } else {
+            step.targetValueOne = parseInt(editHrMin.value, 10) || null;
+            step.targetValueTwo = parseInt(editHrMax.value, 10) || null;
+          }
+        }
+
+        renderTimeline();
+        closeModal();
+      }
+    });
+
+    // Supprimer une étape
+    document.getElementById("btn-delete-step").addEventListener("click", () => {
+      const id = editStepId.value;
+      const match = findStepById(id);
+      if (match && confirm("Voulez-vous vraiment supprimer cette étape ?")) {
+        match.parentArray.splice(match.index, 1);
+        
+        // Si le groupe parent se retrouve vide, on le supprime aussi
+        if (match.parentGroup && match.parentGroup.steps.length === 0) {
+          const groupMatch = findStepById(match.parentGroup.id);
+          if (groupMatch) {
+            groupMatch.parentArray.splice(groupMatch.index, 1);
+          }
+        }
+        
+        renderTimeline();
+        closeModal();
+      }
+    });
+
+    // --- MOTEUR DE CONVERSIONS ET EXPORTS ---
+    
+    // 1. Script d'envoi vers Garmin Connect
+    function buildGarminJson(workout) {
+      // Détermination du sport
+      const sportKey = workout.sportType;
+      const sportId = sportKey === "running" ? 1 : sportKey === "cycling" ? 2 : 3;
+
+      function mapStepDto(step, idx) {
+        // Types d'étapes
+        const stepTypeMap = { warmup: 1, cooldown: 2, interval: 3, recovery: 4, rest: 5 };
+        const stepTypeId = stepTypeMap[step.stepType] || 3;
+
+        // Conditions de fin
+        const condTypeMap = { "lap.button": 1, time: 2, distance: 3, "heart.rate": 4, calories: 5, power: 6 };
+        const condTypeId = condTypeMap[step.endCondition] || 2;
+
+        // Cibles d'intensité
+        const targetTypeMap = { "no.target": 1, "power.zone": 2, cadence: 3, "heart.rate.zone": 4, "pace.zone": 6 };
+        const targetTypeId = targetTypeMap[step.targetType] || 1;
+
+        return {
+          type: "ExecutableStepDTO",
+          stepId: null,
+          stepOrder: idx + 1,
+          childStepId: null,
+          description: step.description || null,
+          stepType: {
+            stepTypeId: stepTypeId,
+            stepTypeKey: step.stepType
+          },
+          endCondition: {
+            conditionTypeId: condTypeId,
+            conditionTypeKey: step.endCondition
+          },
+          endConditionValue: step.endConditionValue || null,
+          endConditionCompare: null,
+          endConditionZone: null,
+          targetType: {
+            workoutTargetTypeId: targetTypeId,
+            workoutTargetTypeKey: step.targetType
+          },
+          targetValueOne: step.targetValueOne || null,
+          targetValueTwo: step.targetValueTwo || null,
+          zoneNumber: step.zoneNumber || null
+        };
+      }
+
+      function mapItemDto(item, idx) {
+        if (item.type === "step") {
+          return mapStepDto(item, idx);
+        } else if (item.type === "repeat") {
+          return {
+            type: "RepeatGroupDTO",
+            stepId: null,
+            stepOrder: idx + 1,
+            stepType: {
+              stepTypeId: 6,
+              stepTypeKey: "repeat"
+            },
+            childStepId: null,
+            numberOfIterations: item.numberOfIterations,
+            workoutSteps: item.steps.map((subStep, sIdx) => mapItemDto(subStep, sIdx)),
+            smartRepeat: false,
+            endCondition: {
+              conditionTypeId: 7,
+              conditionTypeKey: "iterations"
+            },
+            endConditionValue: item.numberOfIterations
+          };
+        }
+      }
+
+      const segmentSteps = workout.steps.map((step, idx) => mapItemDto(step, idx));
+
+      return {
+        workoutId: null,
+        ownerId: null,
+        workoutName: workout.workoutName,
+        description: workout.description,
+        sportType: {
+          sportTypeId: sportId,
+          sportTypeKey: sportKey
+        },
+        estimatedDurationInSecs: null,
+        estimatedDistanceInMeters: null,
+        poolLength: null,
+        poolLengthUnit: null,
+        workoutSegments: [
+          {
+            segmentOrder: 1,
+            sportType: {
+              sportTypeId: sportId,
+              sportTypeKey: sportKey
+            },
+            workoutSteps: segmentSteps
+          }
+        ]
+      };
+    }
+
+    function generateExports() {
+      // Nom & Description de la séance depuis les inputs
+      workoutState.workoutName = document.getElementById("workout-name-input").value;
+      workoutState.description = document.getElementById("workout-desc-input").value;
+      workoutState.sportType = document.getElementById("sport-type").value;
+
+      // 1. Script Garmin Connect
+      const garminPayload = buildGarminJson(workoutState);
+      const scriptCode = `// Script de chargement direct de séance SimuTrail dans Garmin Connect
+(function() {
+  const workoutData = ${JSON.stringify(garminPayload, null, 2)};
+  
+  console.log("Envoi de la séance vers Garmin Connect...", workoutData.workoutName);
+  
+  // 1. Récupération robuste du jeton CSRF (balises meta ou cookies)
+  function getGarminCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]')?.content;
+    if (meta) return meta;
+    const getCookie = (name) => {
+      const value = "; " + document.cookie;
+      const parts = value.split("; " + name + "=");
+      if (parts.length === 2) return parts.pop().split(';').shift();
+      return null;
+    };
+    return getCookie('connect-csrf-token') || getCookie('XSRF-TOKEN') || getCookie('CSRF-TOKEN') || null;
+  }
+  
+  const csrfToken = getGarminCsrfToken();
+  if (!csrfToken) {
+    console.warn("Jeton CSRF non trouvé dans les balises meta ni les cookies.");
+  }
+  
+  // 2. Recherche robuste du jeton d'autorisation Bearer (JWT) pour les plans de secours
+  let bearerToken = null;
+  
+  function findJwtInString(str) {
+    if (!str) return null;
+    if (str.startsWith("ey") && str.length > 100) return str;
+    const jwtRegex = /ey[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g;
+    const matches = str.match(jwtRegex);
+    if (matches && matches.length > 0) {
+      return matches.reduce((a, b) => a.length > b.length ? a : b);
+    }
+    return null;
+  }
+  
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const val = localStorage.getItem(localStorage.key(i));
+      const jwt = findJwtInString(val);
+      if (jwt) { bearerToken = jwt; break; }
+    }
+    if (!bearerToken) {
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const val = sessionStorage.getItem(sessionStorage.key(i));
+        const jwt = findJwtInString(val);
+        if (jwt) { bearerToken = jwt; break; }
+      }
+    }
+    if (!bearerToken) {
+      const jwt = findJwtInString(document.cookie);
+      if (jwt) bearerToken = jwt;
+    }
+  } catch (e) {
+    console.warn("Erreur lors de la lecture du stockage de session.");
+  }
+  
+  // En-têtes de base requis pour le routage de proxy Garmin Connect
+  const baseHeaders = {
+    'Content-Type': 'application/json',
+    'NK': 'NT',
+    'DI-Backend': 'connectapi.garmin.com'
+  };
+  if (csrfToken) {
+    baseHeaders['connect-csrf-token'] = csrfToken;
+  }
+  
+  // Validation du type de contenu (évite de parser des pages HTML de redirection)
+  function handleResponse(res) {
+    const contentType = res.headers.get("content-type");
+    if (!res.ok || !contentType || !contentType.includes("application/json")) {
+      throw new Error("Réponse serveur invalide (redirection ou session expirée). Status: " + res.status);
+    }
+    return res.json();
+  }
+  
+  // Lancement des tentatives en cascade
+  console.log("Tentative 1 : Nouvel endpoint /gc-api/ (sans Authorization)...");
+  
+  fetch('/gc-api/workout-service/workout', {
+    method: 'POST',
+    headers: baseHeaders,
+    body: JSON.stringify(workoutData),
+    credentials: 'include'
+  })
+  .then(res => {
+    const contentType = res.headers.get("content-type");
+    if (!res.ok || !contentType || !contentType.includes("application/json")) {
+      console.log("Tentative 1 échouée ou redirigée. Tentative 2 : Ancien proxy /modern/proxy/ (sans Authorization)...");
+      return fetch('/modern/proxy/workout-service/workout', {
+        method: 'POST',
+        headers: baseHeaders,
+        body: JSON.stringify(workoutData),
+        credentials: 'include'
+      });
+    }
+    return res;
+  })
+  .then(res => {
+    const contentType = res.headers.get("content-type");
+    if (!res.ok || !contentType || !contentType.includes("application/json")) {
+      console.log("Tentative 2 échouée ou redirigée. Tentative 3 : Nouvel endpoint /gc-api/ (avec Authorization)...");
+      if (!bearerToken) {
+        throw new Error("Le cookie de session a échoué et aucun jeton JWT actif n'a pu être extrait pour le secours.");
+      }
+      const authHeaders = Object.assign({}, baseHeaders, {
+        'Authorization': 'Bearer ' + bearerToken
+      });
+      return fetch('/gc-api/workout-service/workout', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(workoutData),
+        credentials: 'include'
+      });
+    }
+    return res;
+  })
+  .then(res => {
+    const contentType = res.headers.get("content-type");
+    if (!res.ok || !contentType || !contentType.includes("application/json")) {
+      console.log("Tentative 3 échouée ou redirigée. Tentative 4 : Ancien proxy /modern/proxy/ (avec Authorization)...");
+      const authHeaders = Object.assign({}, baseHeaders, {
+        'Authorization': 'Bearer ' + bearerToken
+      });
+      return fetch('/modern/proxy/workout-service/workout', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify(workoutData),
+        credentials: 'include'
+      });
+    }
+    return res;
+  })
+  .then(handleResponse)
+  .then(data => {
+    console.log("Séance créée avec succès !", data);
+    alert("✅ Félicitations ! La séance \\"" + workoutData.workoutName + "\\" a été créée avec succès dans votre bibliothèque Garmin Connect !\\n\\nActualisez votre application mobile pour la voir sur votre montre.");
+  })
+  .catch(err => {
+    console.error("Erreur détaillée :", err);
+    alert("❌ Échec de la création.\\n\\nErreur : " + err.message + "\\n\\nAssurez-vous d'être bien connecté sur votre compte Garmin Connect (https://connect.garmin.com/modern/workouts) avant de coller le script dans la console.");
+  });
+})();`;
+
+      document.getElementById("code-garmin-script").innerText = scriptCode;
+
+      // 2. Texte standard Intervals.icu
+      let intervalsText = `// Nom de la séance : ${workoutState.workoutName}\n// Description : ${workoutState.description}\n\n`;
+      
+      function appendIntervals(steps, indent) {
+        steps.forEach(step => {
+          if (step.type === "step") {
+            intervalsText += indent + formatIntervalsStep(step);
+          } else if (step.type === "repeat") {
+            intervalsText += indent + `- ${step.numberOfIterations}x\n`;
+            appendIntervals(step.steps, indent + "  ");
+          }
+        });
+      }
+      appendIntervals(workoutState.steps, "");
+
+      document.getElementById("code-intervals-text").innerText = intervalsText;
+    }
+
+    function formatIntervalsStep(step) {
+      let durText = "";
+      if (step.endCondition === "time") {
+        const val = step.endConditionValue;
+        const m = Math.floor(val / 60);
+        const s = val % 60;
+        durText = s === 0 ? `${m}m` : `${m}m${s}s`;
+      } else if (step.endCondition === "distance") {
+        durText = `${step.endConditionValue}m`;
+      } else {
+        durText = "lap";
+      }
+
+      // Types d'étapes Intervals
+      let label = "Active";
+      if (step.stepType === "warmup") label = "Warm Up";
+      else if (step.stepType === "cooldown") label = "Cooldown";
+      else if (step.stepType === "recovery") label = "Recovery";
+      else if (step.stepType === "rest") label = "Rest";
+
+      // Cibles
+      let targetText = "";
+      if (step.targetType === "heart.rate.zone") {
+        targetText = step.zoneNumber ? ` Z${step.zoneNumber} HR` : ` HR ${step.targetValueOne}-${step.targetValueTwo}`;
+      } else if (step.targetType === "pace.zone" && step.targetValueOne && step.targetValueTwo) {
+        targetText = ` pace ${speedToPace(step.targetValueTwo)}-${speedToPace(step.targetValueOne)}`;
+      }
+
+      return `- ${label} ${durText}${targetText}\n`;
+    }
+
+    // --- COPIER LES TEXTES ---
+    document.getElementById("btn-copy-garmin").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("code-garmin-script").innerText);
+      showCopyFeedback("btn-copy-garmin");
+    });
+
+    document.getElementById("btn-copy-intervals").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("code-intervals-text").innerText);
+      showCopyFeedback("btn-copy-intervals");
+    });
+
+    function showCopyFeedback(btnId) {
+      const btn = document.getElementById(btnId);
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<i data-lucide="check" style="width: 14px; height: 14px;"></i> Copié !`;
+      btn.style.background = "var(--color-primary)";
+      lucide.createIcons();
+      
+      setTimeout(() => {
+        btn.innerHTML = originalHtml;
+        btn.style.background = "";
+        lucide.createIcons();
+      }, 2000);
+    }
+
+    // --- ENREGISTRER EN DUR LES MODIFICATIONS SUR LES VALEURS DE MÉTA-DONNÉES ---
+    document.getElementById("workout-name-input").addEventListener("input", generateExports);
+    document.getElementById("workout-desc-input").addEventListener("input", generateExports);
+    document.getElementById("sport-type").addEventListener("change", (e) => {
+      workoutState.sportType = e.target.value;
+      renderTimeline();
+    });
+
+    // --- GESTIONNAIRE D'ONGLETS POUR EXPORT ---
+    const tabs = document.querySelectorAll(".tab");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        // Retirer la classe active
+        tabs.forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        
+        // Ajouter active
+        tab.classList.add("active");
+        const targetId = tab.dataset.target;
+        document.getElementById(targetId).classList.add("active");
+      });
+    });
+
+    // --- INTÉGRATION AVEC L'API GOOGLE GEMINI VIA LE BACKEND FASTAPI ---
+    document.getElementById("btn-generate").addEventListener("click", async () => {
+      const textInput = document.getElementById("workout-text").value.trim();
+      const selectedModel = "gemini-3.1-flash-lite"; // Fixé par défaut
+
+      if (!textInput) {
+        alert("Veuillez saisir la description de votre séance avant de lancer la génération.");
+        return;
+      }
+
+      // Activer l'overlay de chargement
+      const loader = document.getElementById("timeline-loader");
+      loader.classList.add("active");
+
+      // Détection automatique de l'URL de l'API (locale vs en ligne)
+      const apiUrl = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' && window.location.port !== '8000') 
+        ? 'http://localhost:8000/api/generate' 
+        : '/api/generate';
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            text: textInput,
+            model: selectedModel
+          })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`Erreur Backend (${response.status}) : ${errorData.detail || 'Erreur lors de la génération'}`);
+        }
+
+        const parsedWorkout = await response.json();
+        
+        // Appliquer à l'état local
+        workoutState = parsedWorkout;
+        
+        // S'assurer que le sport type dans le dropdown correspond
+        if (workoutState.sportType) {
+          document.getElementById("sport-type").value = workoutState.sportType;
+        }
+
+        // Mettre à jour les inputs texte
+        document.getElementById("workout-name-input").value = workoutState.workoutName || "Ma Séance d'Entraînement AI";
+        document.getElementById("workout-desc-input").value = workoutState.description || "Générée par IA";
+
+        renderTimeline();
+        
+      } catch (err) {
+        console.error(err);
+        alert(`❌ Une erreur est survenue lors de la génération :\n\n${err.message}`);
+      } finally {
+        loader.classList.remove("active");
+      }
+    });
+
+    // --- INITIALISATION DE LA SÉANCE EXEMPLE CLIQUE ---
+    const examples = document.querySelectorAll(".example-btn");
+    examples.forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("workout-text").value = btn.dataset.text;
+      });
+    });
+
+    // Clé API désormais gérée par le backend
+
+    // --- TÉLÉCHARGEMENT DES FICHIERS TCX / ZWO (LOGIQUE) ---
+    function escapeXml(unsafe) {
+      if (!unsafe) return "";
+      return unsafe.replace(/[<>&'"]/g, (c) => {
+        switch (c) {
+          case '<': return '&lt;';
+          case '>': return '&gt;';
+          case '&': return '&amp;';
+          case '\'': return '&apos;';
+          case '"': return '&quot;';
+        }
+      });
+    }
+
+    document.getElementById("btn-download-tcx").addEventListener("click", () => {
+      let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" 
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+  xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd">
+  <Workouts>
+    <Workout Sport="${workoutState.sportType === 'running' ? 'Running' : workoutState.sportType === 'cycling' ? 'Biking' : 'Other'}">
+      <Name>${escapeXml(workoutState.workoutName)}</Name>
+      <Notes>${escapeXml(workoutState.description)}</Notes>\n`;
+
+      let stepId = 1;
+
+      function stepToTcx(step) {
+        let intensity = "Active";
+        if (step.stepType === "recovery" || step.stepType === "rest") {
+          intensity = "Resting";
+        }
+
+        let durType = "UserPress_t";
+        if (step.endCondition === "time") durType = "Time_t";
+        else if (step.endCondition === "distance") durType = "Distance_t";
+
+        xml += `      <Step xsi:type="Step_t">
+        <StepId>${stepId++}</StepId>
+        <Name>${escapeXml(step.description || stepLabelMap[step.stepType])}</Name>
+        <Duration xsi:type="${durType}">\n`;
+        
+        if (step.endCondition === "time") {
+          xml += `          <Seconds>${step.endConditionValue}</Seconds>\n`;
+        } else if (step.endCondition === "distance") {
+          xml += `          <Meters>${step.endConditionValue}</Meters>\n`;
+        }
+        
+        xml += `        </Duration>
+        <Intensity>${intensity}</Intensity>
+        <Target xsi:type="`;
+
+        if (step.targetType === "heart.rate.zone") {
+          xml += `HeartRate_t">
+          <HeartRateValue xsi:type="HeartRateInBeatsPerMinute_t">
+            <Value>${step.targetValueOne || 135}</Value>
+          </HeartRateValue>\n`;
+        } else if (step.targetType === "pace.zone" && step.targetValueOne) {
+          xml += `Speed_t">
+          <SpeedZone xsi:type="CustomSpeedZone_t">
+            <ViewAs>Pace</ViewAs>
+            <LowInMetersPerSecond>${step.targetValueOne}</LowInMetersPerSecond>
+            <HighInMetersPerSecond>${step.targetValueTwo || step.targetValueOne}</HighInMetersPerSecond>
+          </SpeedZone>\n`;
+        } else {
+          xml += `None_t">\n`;
+        }
+
+        xml += `        </Target>
+      </Step>\n`;
+      }
+
+      function processTcxItem(item) {
+        if (item.type === "step") {
+          stepToTcx(item);
+        } else if (item.type === "repeat") {
+          // Aplatir les répétitions dans le TCX pour un maximum de compatibilité
+          for (let i = 0; i < item.numberOfIterations; i++) {
+            item.steps.forEach(subItem => processTcxItem(subItem));
+          }
+        }
+      }
+      workoutState.steps.forEach(item => processTcxItem(item));
+
+      xml += `    </Workout>
+  </Workouts>
+</TrainingCenterDatabase>`;
+
+      triggerDownload(xml, `${workoutState.workoutName.replace(/\s+/g, "_")}.tcx`, "text/xml");
+    });
+
+    document.getElementById("btn-download-zwo").addEventListener("click", () => {
+      let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<workout_file>
+  <author>SimuTrail</author>
+  <name>${escapeXml(workoutState.workoutName)}</name>
+  <description>${escapeXml(workoutState.description)}</description>
+  <sportType>${workoutState.sportType}</sportType>
+  <tags></tags>
+  <workout>\n`;
+
+      function stepToZwo(step) {
+        const dur = step.endConditionValue || 0;
+        if (step.stepType === "warmup") {
+          xml += `    <Warmup Duration="${dur}" PowerLow="0.5" PowerHigh="0.75"/>\n`;
+        } else if (step.stepType === "cooldown") {
+          xml += `    <Cooldown Duration="${dur}" PowerLow="0.75" PowerHigh="0.5"/>\n`;
+        } else if (step.stepType === "interval") {
+          xml += `    <SteadyState Duration="${dur}" Power="0.85" Cadence="90"/>\n`;
+        } else if (step.stepType === "recovery" || step.stepType === "rest") {
+          xml += `    <SteadyState Duration="${dur}" Power="0.5" Cadence="80"/>\n`;
+        }
+      }
+
+      function processZwoItem(item) {
+        if (item.type === "step") {
+          stepToZwo(item);
+        } else if (item.type === "repeat") {
+          // Utiliser les balises d'intervalles de Zwift si on a exactement 2 étapes "step" (effort / récup)
+          if (item.steps.length === 2 && item.steps[0].type === "step" && item.steps[0].stepType === "interval" && item.steps[1].type === "step") {
+            const effort = item.steps[0].endConditionValue || 60;
+            const rest = item.steps[1].endConditionValue || 60;
+            xml += `    <Intervals Repeat="${item.numberOfIterations}" OnDuration="${effort}" OffDuration="${rest}" OnPower="0.85" OffPower="0.5"/>\n`;
+          } else {
+            for (let i = 0; i < item.numberOfIterations; i++) {
+              item.steps.forEach(subItem => processZwoItem(subItem));
+            }
+          }
+        }
+      }
+      workoutState.steps.forEach(item => processZwoItem(item));
+
+      xml += `  </workout>
+</workout_file>`;
+
+      triggerDownload(xml, `${workoutState.workoutName.replace(/\s+/g, "_")}.zwo`, "text/xml");
+    });
+
+    function triggerDownload(content, filename, contentType) {
+      const blob = new Blob([content], { type: contentType });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // --- RENDU INITIAL ---
+    // Charger un texte par défaut dans la boîte de saisie
+    document.getElementById("workout-text").value = "20' échauffement, puis 3x(8'repos1') puis 10x (30\"repos 30\") suivi de retour au calme 10 min.";
+    renderTimeline();
+
+  </script>
+</body>
+</html>
